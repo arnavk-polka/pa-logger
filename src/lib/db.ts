@@ -1,12 +1,20 @@
-import { Pool } from 'pg';
+import { initializeApp, getApps, cert } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 
-const pool = new Pool({
-  host: process.env.POSTGRES_HOST,
-  port: parseInt(process.env.POSTGRES_PORT || '5432'),
-  database: process.env.POSTGRES_DATABASE,
-  user: process.env.POSTGRES_USER,
-  password: process.env.POSTGRES_PASSWORD,
-  ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
-});
+if (!getApps().length) {
+  const serviceAccount = process.env.FIREBASE_SERVICE_ACC_CONFIG
+    ? JSON.parse(process.env.FIREBASE_SERVICE_ACC_CONFIG)
+    : null;
 
-export default pool;
+  if (!serviceAccount) {
+    throw new Error('FIREBASE_SERVICE_ACC_CONFIG environment variable is required');
+  }
+
+  initializeApp({
+    credential: cert(serviceAccount),
+  });
+}
+
+const db = getFirestore();
+export default db;
+

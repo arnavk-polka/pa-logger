@@ -1,40 +1,47 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 
-interface LogEntry {
-  id: number;
-  timestamp: string;
-  query: string;
-  response: string;
-  status: string;
-  user_id: string | null;
-  conversation_id: string | null;
-  response_time_ms: number | null;
-  created_at: string;
-  updated_at: string;
+interface Message {
+  id: string;
+  conversationId: string;
+  sender: string;
+  text: string;
+  timestamp: string | null;
+}
+
+interface Conversation {
+  id: string;
+  conversationId: string;
+  userId: string | null;
+  title: string | null;
+  createdAt: string | null;
+  lastActivity: string | null;
+  lastMessage: string | null;
+  messageCount: number;
+  messages: Message[];
 }
 
 export default function LogsPage() {
-  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const router = useRouter();
 
   useEffect(() => {
-    fetchLogs();
+    fetchConversations();
   }, []);
 
-  const fetchLogs = async () => {
+  const fetchConversations = async () => {
     try {
       const response = await fetch('/api/logs');
       if (!response.ok) {
-        throw new Error('Failed to fetch logs');
+        throw new Error('Failed to fetch conversations');
       }
       const data = await response.json();
-      setLogs(data);
+      setConversations(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -42,7 +49,8 @@ export default function LogsPage() {
     }
   };
 
-  const formatTimestamp = (timestamp: string) => {
+  const formatTimestamp = (timestamp: string | null) => {
+    if (!timestamp) return '-';
     return new Date(timestamp).toLocaleString();
   };
 
@@ -51,26 +59,26 @@ export default function LogsPage() {
     return text.substring(0, maxLength) + '...';
   };
 
-  const toggleRowExpansion = (logId: number) => {
+  const toggleRowExpansion = (conversationId: string) => {
     setExpandedRows(prev => {
       const newSet = new Set(prev);
-      if (newSet.has(logId)) {
-        newSet.delete(logId);
+      if (newSet.has(conversationId)) {
+        newSet.delete(conversationId);
       } else {
-        newSet.add(logId);
+        newSet.add(conversationId);
       }
       return newSet;
     });
   };
 
-  const isRowExpanded = (logId: number) => expandedRows.has(logId);
+  const isRowExpanded = (conversationId: string) => expandedRows.has(conversationId);
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading logs...</p>
+          <p className="mt-4 text-gray-600">Loading conversations...</p>
         </div>
       </div>
     );
@@ -98,7 +106,7 @@ export default function LogsPage() {
       <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <div className="px-4 py-6 sm:px-0">
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold text-gray-900">Klara QA Logs</h1>
+            <h1 className="text-3xl font-bold text-gray-900">Klara Conversations</h1>
             <button
               onClick={() => router.push('/')}
               className="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700"
@@ -110,10 +118,10 @@ export default function LogsPage() {
           <div className="bg-white shadow overflow-hidden sm:rounded-md">
             <div className="px-4 py-5 sm:px-6">
               <h3 className="text-lg leading-6 font-medium text-gray-900">
-                Log Entries ({logs.length})
+                Conversations ({conversations.length})
               </h3>
               <p className="mt-1 max-w-2xl text-sm text-gray-500">
-                All log entries from the configured table
+                All conversations from Klara
               </p>
             </div>
             
@@ -121,29 +129,17 @@ export default function LogsPage() {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200">
                       ID
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Timestamp
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200">
+                      Title
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Query
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Response
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200">
                       User ID
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Conversation ID
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Response Time (ms)
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200">
+                      Messages
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Created At
@@ -151,85 +147,83 @@ export default function LogsPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {logs.map((log) => (
-                    <>
+                  {conversations.map((conversation) => (
+                    <Fragment key={conversation.id}>
                       <tr 
-                        key={log.id} 
                         className="hover:bg-gray-50 cursor-pointer transition-colors"
-                        onClick={() => toggleRowExpansion(log.id)}
+                        onClick={() => toggleRowExpansion(conversation.id)}
                       >
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-200">
                           <div className="flex items-center">
-                            {log.id}
+                            {conversation.conversationId}
                             <span className="ml-2 text-gray-400">
-                              {isRowExpanded(log.id) ? '▼' : '▶'}
+                              {isRowExpanded(conversation.id) ? '▼' : '▶'}
                             </span>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {formatTimestamp(log.timestamp)}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
-                          <div className="truncate" title={log.query}>
-                            {truncateText(log.query, 50)}
+                        <td className="px-6 py-4 text-sm text-gray-900 border-r border-gray-200">
+                          <div className="truncate max-w-xs" title={conversation.title || ''}>
+                            {conversation.title || '-'}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
-                          <div className="truncate" title={log.response}>
-                            {truncateText(log.response, 50)}
-                          </div>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-r border-gray-200">
+                          {conversation.userId || '-'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                            log.status === 'success' 
-                              ? 'bg-green-100 text-green-800' 
-                              : 'bg-red-100 text-red-800'
-                          }`}>
-                            {log.status}
-                          </span>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-r border-gray-200">
+                          {conversation.messageCount}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {log.user_id || '-'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {log.conversation_id || '-'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {log.response_time_ms || '-'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {formatTimestamp(log.created_at)}
+                          {formatTimestamp(conversation.createdAt)}
                         </td>
                       </tr>
-                      {isRowExpanded(log.id) && (
+                      {isRowExpanded(conversation.id) && (
                         <tr className="bg-gray-50">
-                          <td colSpan={9} className="px-6 py-4">
+                          <td colSpan={5} className="px-6 py-4 border-t border-gray-300">
                             <div className="space-y-4">
-                              <div>
-                                <h4 className="text-sm font-semibold text-gray-700 mb-2">Full Query:</h4>
-                                <div className="bg-white p-3 rounded border text-sm font-mono text-gray-800 whitespace-pre-wrap break-words">
-                                  {log.query}
+                              <h4 className="text-sm font-semibold text-gray-700 mb-3">Messages:</h4>
+                              {conversation.messages.length === 0 ? (
+                                <p className="text-gray-500 text-sm">No messages in this conversation</p>
+                              ) : (
+                                <div className="space-y-3">
+                                  {conversation.messages.map((message) => (
+                                    <div
+                                      key={message.id}
+                                      className={`p-4 rounded border-2 ${
+                                        message.sender === 'user' || message.sender === 'human'
+                                          ? 'bg-blue-50 border-blue-300'
+                                          : 'bg-gray-50 border-gray-300'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between mb-2">
+                                        <span className="text-xs font-semibold text-gray-700 uppercase">
+                                          {message.sender === 'user' || message.sender === 'human' ? 'User' : message.sender === 'ai' ? 'AI' : message.sender}
+                                        </span>
+                                        {message.timestamp && (
+                                          <span className="text-xs text-gray-500">
+                                            {formatTimestamp(message.timestamp)}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="text-sm text-gray-800 whitespace-pre-wrap break-words">
+                                        {message.text}
+                                      </div>
+                                    </div>
+                                  ))}
                                 </div>
-                              </div>
-                              <div>
-                                <h4 className="text-sm font-semibold text-gray-700 mb-2">Full Response:</h4>
-                                <div className="bg-white p-3 rounded border text-sm font-mono text-gray-800 whitespace-pre-wrap break-words max-h-96 overflow-y-auto">
-                                  {log.response}
-                                </div>
-                              </div>
+                              )}
                             </div>
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
             
-            {logs.length === 0 && (
+            {conversations.length === 0 && (
               <div className="text-center py-12">
-                <p className="text-gray-500">No logs found</p>
+                <p className="text-gray-500">No conversations found</p>
               </div>
             )}
           </div>
