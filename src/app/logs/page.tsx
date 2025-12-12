@@ -54,11 +54,6 @@ export default function LogsPage() {
     return new Date(timestamp).toLocaleString();
   };
 
-  const truncateText = (text: string, maxLength: number = 100) => {
-    if (text.length <= maxLength) return text;
-    return text.substring(0, maxLength) + '...';
-  };
-
   const toggleRowExpansion = (conversationId: string) => {
     setExpandedRows(prev => {
       const newSet = new Set(prev);

@@ -32,7 +32,7 @@ export async function GET() {
       const conversationId = doc.id;
       const messages = messagesByConversationId.get(conversationId) || [];
       
-      messages.sort((a: any, b: any) => {
+      messages.sort((a: { timestamp: string | null }, b: { timestamp: string | null }) => {
         const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
         const timeB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
         return timeA - timeB;
